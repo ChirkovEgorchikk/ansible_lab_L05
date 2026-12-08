@@ -1,0 +1,37 @@
+---
+- name: Lab 05 - Nmap scanning with loop
+  hosts: scanners
+  become: true
+  gather_facts: false
+
+  vars:
+    scan_port: 80
+
+  tasks:
+    - name: Install Nmap
+      ansible.builtin.apt:
+        name: nmap
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Scan each target
+      ansible.builtin.command:
+        argv:
+          - nmap
+          - -sT
+          - "{{ item }}"
+          - -p
+          - "{{ scan_port | string }}"
+          - -oG
+          - "-"
+      loop: "{{ lookup('file', 'targets.txt').splitlines() }}"
+      register: scan_results
+      changed_when: false
+
+    - name: Print result for each target
+      ansible.builtin.debug:
+        msg: "{{ item.stdout_lines }}"
+      loop: "{{ scan_results.results }}"
+      loop_control:
+        label: "{{ item.item }}"

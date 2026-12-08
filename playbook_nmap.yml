@@ -1,0 +1,57 @@
+---
+- name: Lab 05 - Nmap scanning
+  hosts: scanners
+  become: true
+  gather_facts: true
+
+  vars:
+    scan_port: 80
+    targets_file: /tmp/lab05_targets.txt
+
+  tasks:
+    - name: Install Nmap
+      ansible.builtin.apt:
+        name: nmap
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Check Nmap version
+      ansible.builtin.command:
+        cmd: nmap --version
+      register: nmap_version
+      changed_when: false
+
+    - name: Print Nmap version
+      ansible.builtin.debug:
+        var: nmap_version.stdout_lines
+
+    - name: Copy targets file
+      ansible.builtin.copy:
+        src: targets.txt
+        dest: "{{ targets_file }}"
+        mode: '0644'
+
+    - name: Run Nmap scan
+      ansible.builtin.command:
+        argv:
+          - nmap
+          - -sT
+          - -iL
+          - "{{ targets_file }}"
+          - -p
+          - "{{ scan_port | string }}"
+          - -oG
+          - "-"
+      register: scan_results
+      changed_when: false
+
+    - name: Print Nmap scan results
+      ansible.builtin.debug:
+        var: scan_results.stdout_lines
+
+    - name: Check scan execution
+      ansible.builtin.assert:
+        that:
+          - scan_results.rc == 0
+        success_msg: "Nmap scan completed successfully"
